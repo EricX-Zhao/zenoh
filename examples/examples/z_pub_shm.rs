@@ -17,6 +17,8 @@ use zenoh::{
     shm::{BlockOn, GarbageCollect, ShmProviderBuilder},
     Config, Wait,
 };
+#[cfg(target_os = "android")]
+use zenoh::shm::MemfdShmProviderBackend;
 use zenoh_examples::CommonArgs;
 
 #[tokio::main]
@@ -29,12 +31,23 @@ async fn main() -> zenoh::Result<()> {
     println!("Opening session...");
     let session = zenoh::open(config).await.unwrap();
 
-    println!("Creating POSIX SHM provider...");
-    // Create SHM provider with default backend
-    // NOTE: For extended PosixShmProviderBackend API please check z_posix_shm_provider.rs
-    let provider = ShmProviderBuilder::default_backend(1024 * 1024)
-        .wait()
-        .unwrap();
+    // On Android use the explicit memfd backend (ProtocolID MEMFD_PROTOCOL_ID).
+    // On other platforms keep the default POSIX backend.
+    #[cfg(target_os = "android")]
+    let provider = {
+        println!("Creating Memfd SHM provider (Android)...");
+        let backend = MemfdShmProviderBackend::builder(1024 * 1024).wait().unwrap();
+        println!("MemfdShmProviderBackend ready: {backend:?}");
+        ShmProviderBuilder::backend(backend).wait()
+    };
+    #[cfg(not(target_os = "android"))]
+    let provider = {
+        println!("Creating POSIX SHM provider...");
+        // NOTE: For extended PosixShmProviderBackend API please check z_posix_shm_provider.rs
+        ShmProviderBuilder::default_backend(1024 * 1024)
+            .wait()
+            .unwrap()
+    };
 
     println!("Declaring Publisher on '{path}'...");
     let publisher = session.declare_publisher(&path).await.unwrap();

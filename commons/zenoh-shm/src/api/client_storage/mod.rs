@@ -28,6 +28,8 @@ use crate::{
     },
     reader::{ClientStorage, GlobalDataSegmentId},
 };
+#[cfg(any(target_os = "linux", target_os = "android"))]
+use crate::api::protocol_implementations::memfd::memfd_shm_client::MemfdShmClient;
 
 #[dynamic(lazy, drop)]
 /// A global lazily-initialized SHM client storage.
@@ -67,8 +69,16 @@ impl ShmClientSetBuilder {
     /// Include default clients
     #[zenoh_macros::unstable_doc]
     pub fn with_default_client_set(self) -> ShmClientStorageBuilder {
-        let client = PosixShmClient {};
-        let clients = BTreeMap::from([(client.id(), Arc::new(client) as Arc<dyn ShmClient>)]);
+        let mut clients = BTreeMap::new();
+        // Posix client: on Android the platform SegmentImpl is memfd-backed.
+        let posix = PosixShmClient {};
+        clients.insert(posix.id(), Arc::new(posix) as Arc<dyn ShmClient>);
+        // Explicit memfd protocol client (ProtocolID MEMFD_PROTOCOL_ID).
+        #[cfg(any(target_os = "linux", target_os = "android"))]
+        {
+            let memfd = MemfdShmClient;
+            clients.insert(memfd.id(), Arc::new(memfd) as Arc<dyn ShmClient>);
+        }
         ShmClientStorageBuilder::new(clients)
     }
 }
