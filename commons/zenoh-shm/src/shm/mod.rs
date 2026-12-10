@@ -20,13 +20,26 @@ use num_traits::Unsigned;
 mod windows;
 #[cfg(target_os = "windows")]
 use windows as platform;
+
 #[cfg(any(target_os = "freebsd", target_os = "linux", target_os = "macos"))]
 pub mod unix;
 #[cfg(any(target_os = "freebsd", target_os = "linux", target_os = "macos"))]
 pub use unix as platform;
+
+/// Android has no POSIX shm_open; use memfd_create + SCM_RIGHTS side channel.
+#[cfg(target_os = "android")]
+pub mod android;
+#[cfg(target_os = "android")]
+pub use android as platform;
+
 #[cfg(all(
     not(target_os = "windows"),
-    not(any(target_os = "freebsd", target_os = "linux", target_os = "macos"))
+    not(any(
+        target_os = "freebsd",
+        target_os = "linux",
+        target_os = "macos",
+        target_os = "android"
+    ))
 ))]
 compile_error!("shared_memory isnt implemented for this platform...");
 
