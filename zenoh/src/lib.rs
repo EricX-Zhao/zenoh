@@ -1120,6 +1120,13 @@ pub mod shm {
     };
 
     pub use crate::net::runtime::ShmProviderState;
+
+    #[cfg(any(target_os = "linux", target_os = "android"))]
+    pub use zenoh_shm::api::protocol_implementations::memfd::{
+        memfd_shm_client::MemfdShmClient,
+        memfd_shm_provider_backend::*,
+        protocol_id::MEMFD_PROTOCOL_ID,
+    };
 }
 
 /// Timestamp instrumentation for Zenoh messages.

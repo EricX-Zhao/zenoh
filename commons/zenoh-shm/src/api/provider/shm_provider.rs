@@ -772,6 +772,9 @@ where
         Resolvable<To = ZResult<PosixShmProviderBackend>> + Wait,
 {
     /// build ShmProvider
+    ///
+    /// On Android the underlying platform segment uses memfd_create + SCM_RIGHTS
+    /// instead of POSIX shm_open; ProtocolID remains POSIX_PROTOCOL_ID.
     fn wait(self) -> <Self as Resolvable>::To {
         let backend = PosixShmProviderBackend::builder(self.layout).wait()?;
         Ok(ShmProvider::new(backend))

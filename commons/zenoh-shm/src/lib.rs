@@ -55,6 +55,8 @@ macro_rules! tested_crate_module {
 }
 
 pub mod api;
+#[cfg(any(target_os = "linux", target_os = "android"))]
+mod memfd_sidechannel;
 mod cleanup;
 pub mod header;
 pub mod init;
